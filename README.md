@@ -4,6 +4,8 @@
 
 **Демо:** https://meeting-summary-green.vercel.app
 
+**Страница проекта:** https://kirillitdeveloper.tech/itogi-vstrechi/
+
 ![Результат на примере планёрки](docs/screenshot.jpg)
 
 Стек: Next.js 16 (App Router), React 19, TypeScript, Claude Haiku 5.5 через официальный SDK `@anthropic-ai/sdk`, Zod, Vitest. Стили написаны вручную, без UI-библиотек.
