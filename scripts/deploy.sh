@@ -32,7 +32,9 @@ if grep -qE '^ANTHROPIC_BASE_URL=' "$ENV_FILE"; then
 fi
 
 echo "1/4 Проверяю вход в Vercel"
-if ! npx --yes vercel whoami >/dev/null 2>&1; then
+if ! WHOAMI="$(npx --yes vercel whoami 2>&1)"; then
+  echo "Вход не найден. Ответ Vercel CLI:" >&2
+  printf '%s\n' "$WHOAMI" | tail -n 3 >&2
   npx --yes vercel login
 fi
 
