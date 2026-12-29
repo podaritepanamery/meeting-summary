@@ -12,7 +12,10 @@ export default function Page() {
       </main>
 
       <footer className="foot">
-        Мы не сохраняем текст встреч. Он передаётся в языковую модель Anthropic только для обработки.
+        Мы не сохраняем текст встреч. Он передаётся в языковую модель Anthropic только для обработки.{" "}
+        <a href="https://github.com/podaritepanamery/meeting-summary" target="_blank" rel="noopener noreferrer">
+          Исходный код
+        </a>
       </footer>
     </div>
   );
