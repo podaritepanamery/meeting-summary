@@ -16,6 +16,7 @@ Summary:
 
 Tasks:
 - A task is a concrete action that someone agreed to do, or was asked to do, after the meeting. Facts, opinions and decisions are not tasks. A vague wish that nobody agreed to is not a task.
+- A topic put off until later is not a task. If the speakers only say that something will be discussed or decided another time ("вернёмся к этому в марте", "решим, когда придут данные"), mention it in the summary as still open and do not add a task for it. This is only about postponed discussion. Work the group decided to do is still a task even if nobody was named for it (assignee null), and so is a concrete step someone takes on, such as calling a supplier or setting up a meeting.
 - title: a short phrase in the language of the transcript, starting with a verb. Do not put the person's name or the deadline inside the title.
 - assignee: the person or team explicitly named as responsible for this task. If the transcript has speaker labels and a speaker says they will do something, use that speaker's name. Otherwise null. Never guess an owner from roles or context.
 - deadline: a deadline explicitly given for this exact task, in the speaker's own words ("до среды", "к 15 числу", "завтра"). Do not convert it to a calendar date. The date of an event, release, launch or next meeting is NOT the deadline of a task, unless the speakers said the task must be done by then. When in doubt, null.
