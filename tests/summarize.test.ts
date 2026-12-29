@@ -112,6 +112,15 @@ describe("buildUserMessage", () => {
 });
 
 describe("normalizeResult", () => {
+  it("заменяет длинное и среднее тире на дефис", () => {
+    const result = normalizeResult({
+      summary: "Главная тема \u2014 каталог, 2\u20133 дня",
+      tasks: [{ title: "Отчёт \u2014 черновик", assignee: "\u2014", deadline: "пн\u2013вт" }],
+    });
+    expect(result.summary).toBe("Главная тема - каталог, 2-3 дня");
+    expect(result.tasks).toEqual([{ title: "Отчёт - черновик", assignee: null, deadline: "пн-вт" }]);
+  });
+
   it("заглушки вместо ответственного и срока превращает в null", () => {
     const result = normalizeResult({
       summary: "Итог",

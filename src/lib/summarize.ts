@@ -29,10 +29,15 @@ const EMPTY_MARKERS = new Set([
   "неизвестно",
 ]);
 
+/** Модель любит длинное и среднее тире. В интерфейсе везде обычный дефис. */
+function plainDashes(value: string): string {
+  return value.replace(/[\u2013\u2014]/g, "-").trim();
+}
+
 function cleanOptional(value: string | null): string | null {
   if (value === null) return null;
-  const trimmed = value.trim();
-  return EMPTY_MARKERS.has(trimmed.toLowerCase()) ? null : trimmed;
+  const cleaned = plainDashes(value);
+  return EMPTY_MARKERS.has(cleaned.toLowerCase()) ? null : cleaned;
 }
 
 /**
@@ -40,10 +45,10 @@ function cleanOptional(value: string | null): string | null {
  * что в «ответственном» не лежит заглушка вроде «не указан».
  */
 export function normalizeResult(raw: MeetingResult): MeetingResult {
-  const summary = raw.summary.trim();
+  const summary = plainDashes(raw.summary);
   const tasks = raw.tasks
     .map((task) => ({
-      title: task.title.trim(),
+      title: plainDashes(task.title),
       assignee: cleanOptional(task.assignee),
       deadline: cleanOptional(task.deadline),
     }))
