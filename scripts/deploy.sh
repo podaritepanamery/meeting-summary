@@ -45,10 +45,14 @@ if ! WHOAMI="$("${VC[@]}" whoami 2>&1)"; then
   "${VC[@]}" login
 fi
 
-echo "2/4 Подключаю проект «${PROJECT_NAME}»"
-# Создаём проект, если его ещё нет. Ошибка «уже существует» не мешает
-"${VC[@]}" project create "${PROJECT_NAME}" >/dev/null 2>&1 || true
-"${VC[@]}" link --yes --project "${PROJECT_NAME}"
+if [ -f .vercel/project.json ]; then
+  echo "2/4 Проект уже подключён"
+else
+  echo "2/4 Подключаю проект «${PROJECT_NAME}»"
+  # Создаём проект, если его ещё нет. Ошибка «уже существует» не мешает
+  "${VC[@]}" project create "${PROJECT_NAME}" >/dev/null 2>&1 || true
+  "${VC[@]}" link --yes --project "${PROJECT_NAME}"
+fi
 
 echo "3/4 Передаю ключ в Vercel (значение не показывается)"
 printf '%s' "${KEY}" | "${VC[@]}" env add ANTHROPIC_API_KEY --environment production --force --sensitive --yes >/dev/null
