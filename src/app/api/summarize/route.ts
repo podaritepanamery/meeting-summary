@@ -9,6 +9,5 @@ export async function POST(request: Request) {
   return handleSummarize(request, {
     getClient: getAnthropicClient,
     limiter: defaultLimiter,
-    model: process.env.ANTHROPIC_MODEL || undefined,
   });
 }
