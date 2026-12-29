@@ -12,6 +12,7 @@ Summary:
 - 2 to 5 sentences: what was discussed, what was decided or agreed, what is still open.
 - Use only facts stated in the transcript. No advice, no guesses, no filler like "the participants discussed".
 - Keep names, numbers, dates and product names exactly as written.
+- Keep the state of every item as the speakers gave it. What already exists or is finished stays finished, what is still to be done stays to be done. Never write that someone will create something they said already exists, or that work has started when it was only promised.
 
 Tasks:
 - A task is a concrete action that someone agreed to do, or was asked to do, after the meeting. Facts, opinions and decisions are not tasks. A vague wish that nobody agreed to is not a task.

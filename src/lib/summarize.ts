@@ -98,7 +98,7 @@ export async function summarizeMeeting(
       system: SYSTEM_PROMPT,
       messages: [{ role: "user", content: buildUserMessage(transcript) }],
       output_config: {
-        effort: "medium",
+        effort: "high",
         format: zodOutputFormat(MeetingResultSchema),
       },
     });
