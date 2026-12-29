@@ -47,7 +47,7 @@ fi
 
 echo "2/4 Подключаю проект «${PROJECT_NAME}»"
 # Создаём проект, если его ещё нет. Ошибка «уже существует» не мешает
-"${VC[@]}" project add "${PROJECT_NAME}" >/dev/null 2>&1 || true
+"${VC[@]}" project create "${PROJECT_NAME}" >/dev/null 2>&1 || true
 "${VC[@]}" link --yes --project "${PROJECT_NAME}"
 
 echo "3/4 Передаю ключ в Vercel (значение не показывается)"
