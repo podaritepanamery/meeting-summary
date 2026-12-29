@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Выкладка на Vercel одной командой: npm run deploy
+#
+# Что делает:
+#   1. Берёт ANTHROPIC_API_KEY из .env.local и передаёт его в Vercel напрямую. На экран ключ не выводится.
+#   2. Входит в Vercel, если вход ещё не выполнен (откроется браузер, подтвердите вход сами).
+#   3. Создаёт или подключает проект Vercel и выкладывает приложение в production.
+#
+# В .env.local должен лежать настоящий ключ, а не значение для заглушки.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+PROJECT_NAME="${VERCEL_PROJECT_NAME:-meeting-summary}"
+ENV_FILE=".env.local"
+
+if [ ! -f "$ENV_FILE" ]; then
+  echo "Нет файла $ENV_FILE. Скопируйте .env.example в .env.local и впишите ANTHROPIC_API_KEY." >&2
+  exit 1
+fi
+
+# Читаем значение, снимая кавычки и пробелы по краям
+KEY="$(grep -E '^ANTHROPIC_API_KEY=' "$ENV_FILE" | head -n 1 | cut -d= -f2- | sed -E "s/^[[:space:]\"']+//; s/[[:space:]\"']+$//")"
+
+if [ -z "$KEY" ] || [ "$KEY" = "test" ] || [ "$KEY" = "test-key-for-mock" ]; then
+  echo "В $ENV_FILE нет настоящего ключа ANTHROPIC_API_KEY (пусто или значение для заглушки)." >&2
+  exit 1
+fi
+
+if grep -qE '^ANTHROPIC_BASE_URL=' "$ENV_FILE"; then
+  echo "Внимание: в $ENV_FILE задан ANTHROPIC_BASE_URL (адрес заглушки). В Vercel он не передаётся, но локально приложение ходит в заглушку." >&2
+fi
+
+echo "1/4 Проверяю вход в Vercel"
+if ! npx --yes vercel whoami >/dev/null 2>&1; then
+  npx --yes vercel login
+fi
+
+echo "2/4 Подключаю проект «$PROJECT_NAME»"
+npx --yes vercel link --yes --project "$PROJECT_NAME"
+
+echo "3/4 Передаю ключ в Vercel (значение не показывается)"
+printf '%s' "$KEY" | npx --yes vercel env add ANTHROPIC_API_KEY production --force --sensitive >/dev/null
+
+echo "4/4 Выкладываю в production"
+npx --yes vercel --prod --yes
+
+echo
+echo "Готово. Откройте адрес выше в приватном окне и пройдите три примера."

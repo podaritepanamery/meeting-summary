@@ -12,7 +12,8 @@
     "start": "next start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "mock-llm": "node scripts/mock-anthropic.mjs"
+    "mock-llm": "node scripts/mock-anthropic.mjs",
+    "deploy": "bash scripts/deploy.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

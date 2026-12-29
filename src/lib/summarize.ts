@@ -5,8 +5,11 @@ import { AppError, errors } from "./errors";
 import { SYSTEM_PROMPT, buildUserMessage } from "./prompt";
 import { MeetingResultSchema, type MeetingResult } from "./schema";
 
-/** Модель по умолчанию. Можно заменить переменной окружения ANTHROPIC_MODEL. */
-export const DEFAULT_MODEL = "claude-opus-5-6";
+/**
+ * Модель по умолчанию: Claude Haiku 5.5. Для извлечения резюме и задач из текста она
+ * достаточна и стоит в десятки раз дешевле Opus. Заменить можно переменной ANTHROPIC_MODEL.
+ */
+export const DEFAULT_MODEL = "claude-haiku-5-5";
 
 /** Значения, которыми модель иногда «заполняет» пустое поле. Для нас это то же, что null. */
 const EMPTY_MARKERS = new Set([
