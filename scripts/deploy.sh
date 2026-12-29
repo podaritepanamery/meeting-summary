@@ -31,21 +31,30 @@ if grep -qE '^ANTHROPIC_BASE_URL=' "$ENV_FILE"; then
   echo "Внимание: в $ENV_FILE задан ANTHROPIC_BASE_URL (адрес заглушки). В Vercel он не передаётся, но локально приложение ходит в заглушку." >&2
 fi
 
-echo "1/4 Проверяю вход в Vercel"
-if ! WHOAMI="$(npx --yes vercel whoami 2>&1)"; then
-  echo "Вход не найден. Ответ Vercel CLI:" >&2
-  printf '%s\n' "$WHOAMI" | tail -n 3 >&2
-  npx --yes vercel login
+# Установленный Vercel CLI, а если его нет, то разовый запуск через npx
+if command -v vercel >/dev/null 2>&1; then
+  VC=(vercel)
+else
+  VC=(npx --yes vercel)
 fi
 
-echo "2/4 Подключаю проект «$PROJECT_NAME»"
-npx --yes vercel link --yes --project "$PROJECT_NAME"
+echo "1/4 Проверяю вход в Vercel"
+if ! WHOAMI="$("${VC[@]}" whoami 2>&1)"; then
+  echo "Вход не найден. Ответ Vercel CLI:" >&2
+  printf '%s\n' "$WHOAMI" | tail -n 3 >&2
+  "${VC[@]}" login
+fi
+
+echo "2/4 Подключаю проект «${PROJECT_NAME}»"
+# Создаём проект, если его ещё нет. Ошибка «уже существует» не мешает
+"${VC[@]}" project add "${PROJECT_NAME}" >/dev/null 2>&1 || true
+"${VC[@]}" link --yes --project "${PROJECT_NAME}"
 
 echo "3/4 Передаю ключ в Vercel (значение не показывается)"
-printf '%s' "$KEY" | npx --yes vercel env add ANTHROPIC_API_KEY production --force --sensitive >/dev/null
+printf '%s' "${KEY}" | "${VC[@]}" env add ANTHROPIC_API_KEY --environment production --force --sensitive --yes >/dev/null
 
 echo "4/4 Выкладываю в production"
-npx --yes vercel --prod --yes
+"${VC[@]}" deploy --prod --yes
 
 echo
 echo "Готово. Откройте адрес выше в приватном окне и пройдите три примера."
