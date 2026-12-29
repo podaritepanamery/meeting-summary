@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { GeistMono } from "geist/font/mono";
-import { GeistSans } from "geist/font/sans";
+import { Onest } from "next/font/google";
 import "./globals.css";
+
+// Шрифт скачивается при сборке и отдаётся с нашего адреса, браузер к Google не обращается
+const onest = Onest({ subsets: ["latin", "cyrillic"], variable: "--font-onest", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Итоги встречи",
@@ -14,11 +16,15 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   colorScheme: "light dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#d8eaf6" },
+    { media: "(prefers-color-scheme: dark)", color: "#12222e" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ru" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang="ru" className={onest.variable}>
       <body>{children}</body>
     </html>
   );

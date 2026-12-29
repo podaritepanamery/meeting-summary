@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatResultAsText, parseResult, pluralTasks } from "../src/lib/format";
+import { formatResultAsText, parseResult, pluralTasks, tasksByAssignee } from "../src/lib/format";
 import { createRateLimiter } from "../src/lib/rate-limit";
 
 describe("pluralTasks", () => {
@@ -15,6 +15,17 @@ describe("pluralTasks", () => {
     [100, "100 задач"],
   ])("%i -> %s", (count, expected) => {
     expect(pluralTasks(count)).toBe(expected);
+  });
+});
+
+describe("tasksByAssignee", () => {
+  it("считает задачи по людям в порядке появления и пропускает задачи без ответственного", () => {
+    const task = (assignee: string | null) => ({ title: "Задача", assignee, deadline: null });
+    expect(tasksByAssignee([task("Софья"), task(null), task("Игорь"), task("Софья")])).toEqual([
+      { name: "Софья", count: 2 },
+      { name: "Игорь", count: 1 },
+    ]);
+    expect(tasksByAssignee([task(null)])).toEqual([]);
   });
 });
 

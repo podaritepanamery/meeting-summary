@@ -1,49 +1,71 @@
 "use client";
 
-import { ArrowRight, Eraser, WarningCircle } from "@phosphor-icons/react";
-import { useEffect, useId, useRef, useState } from "react";
-import { parseResult } from "@/lib/format";
-import { SAMPLES } from "@/lib/samples";
+import { ArrowUp, ListChecks, Plus, TextAa, User, WarningCircle } from "@phosphor-icons/react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { parseResult, plural, pluralTasks, tasksByAssignee } from "@/lib/format";
+import { SAMPLES, type Sample } from "@/lib/samples";
 import { MAX_TRANSCRIPT_CHARS, type MeetingResult } from "@/lib/schema";
+import { CopyButton } from "./CopyButton";
 import { ResultPanel, type View } from "./ResultPanel";
+import { SideCard } from "./SideCard";
 
 const EMPTY_TEXT_MESSAGE = "Введите текст встречи. Поле пустое.";
 const NETWORK_MESSAGE = "Нет связи с сервером. Проверьте интернет и повторите запрос. Ваш текст сохранён.";
 const GENERIC_MESSAGE = "Не удалось получить результат. Повторите запрос. Ваш текст сохранён.";
 
-/** Ширина, с которой панели встают в одну колонку: тогда результат надо подвести в поле зрения. */
-const STACKED_QUERY = "(max-width: 959px)";
+type Tab = "text" | "result";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "text", label: "Текст" },
+  { id: "result", label: "Итоги" },
+];
 
 export function MeetingSummarizer() {
   const [text, setText] = useState("");
+  const [sampleId, setSampleId] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [view, setView] = useState<View>({ kind: "idle" });
+  const [tab, setTab] = useState<Tab>("text");
 
+  const docRef = useRef<HTMLElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ text: null, result: null });
   const abortRef = useRef<AbortController | null>(null);
 
-  const fieldId = useId();
-  const errorId = `${fieldId}-error`;
-  const hintId = `${fieldId}-hint`;
+  const baseId = useId();
+  const fieldId = `${baseId}-field`;
+  const errorId = `${baseId}-error`;
+  const hintId = `${baseId}-hint`;
+  const tabId = (id: Tab) => `${baseId}-tab-${id}`;
+  const panelId = (id: Tab) => `${baseId}-panel-${id}`;
 
   const loading = view.kind === "loading";
+  const result = view.kind === "success" ? view.result : null;
+  const people = result ? tasksByAssignee(result.tasks) : [];
   const overLimit = text.length > MAX_TRANSCRIPT_CHARS;
+  const title = SAMPLES.find((sample) => sample.id === sampleId)?.title ?? "Новая встреча";
 
   // Закрытие страницы или уход со страницы отменяет незавершённый запрос
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  // На телефоне результат лежит под формой: при каждой смене состояния подводим его в поле зрения
+  // Итоги открываются в том же документе. Если он выше экрана или слишком низко (на телефоне),
+  // подводим его в поле зрения
   useEffect(() => {
     if (view.kind === "idle") return;
-    if (!window.matchMedia(STACKED_QUERY).matches) return;
-    const panel = resultRef.current;
-    if (!panel) return;
-    const top = panel.getBoundingClientRect().top;
-    if (top >= 0 && top <= 80) return;
+    const doc = docRef.current;
+    if (!doc) return;
+    const top = doc.getBoundingClientRect().top;
+    if (top >= 0 && top < window.innerHeight * 0.4) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    panel.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    doc.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }, [view.kind]);
+
+  function openText() {
+    setTab("text");
+    // Поле ещё скрыто, фокус ставим после перерисовки
+    requestAnimationFrame(() => textareaRef.current?.focus());
+  }
 
   async function submit() {
     const trimmed = text.trim();
@@ -51,14 +73,14 @@ export function MeetingSummarizer() {
     // Проверки до запроса: на сервер пустой и слишком длинный текст не уходят
     if (!trimmed) {
       setFieldError(EMPTY_TEXT_MESSAGE);
-      textareaRef.current?.focus();
+      openText();
       return;
     }
     if (trimmed.length > MAX_TRANSCRIPT_CHARS) {
       setFieldError(
         `Текст слишком длинный. Максимум ${MAX_TRANSCRIPT_CHARS.toLocaleString("ru-RU")} символов, сейчас ${trimmed.length.toLocaleString("ru-RU")}.`,
       );
-      textareaRef.current?.focus();
+      openText();
       return;
     }
 
@@ -67,6 +89,9 @@ export function MeetingSummarizer() {
     const controller = new AbortController();
     abortRef.current = controller;
     setView({ kind: "loading" });
+    setTab("result");
+    // Кнопка отправки скрывается вместе с полем, поэтому фокус переводим на итоги
+    requestAnimationFrame(() => resultRef.current?.focus({ preventScroll: true }));
 
     try {
       const response = await fetch("/api/summarize", {
@@ -83,8 +108,8 @@ export function MeetingSummarizer() {
         setView({ kind: "error", message: typeof message === "string" ? message : GENERIC_MESSAGE });
         return;
       }
-      const result: MeetingResult | null = parseResult(data);
-      setView(result ? { kind: "success", result } : { kind: "error", message: GENERIC_MESSAGE });
+      const parsed: MeetingResult | null = parseResult(data);
+      setView(parsed ? { kind: "success", result: parsed } : { kind: "error", message: GENERIC_MESSAGE });
     } catch {
       // Отмена пользователем не ошибка: интерфейс уже переключили
       if (controller.signal.aborted) return;
@@ -95,119 +120,169 @@ export function MeetingSummarizer() {
   function cancel() {
     abortRef.current?.abort();
     setView({ kind: "idle" });
+    openText();
   }
 
-  function clearAll() {
+  /** Открывает пустую встречу или пример. Прошлые итоги к новому тексту не относятся, поэтому их убираем. */
+  function openMeeting(sample: Sample | null) {
     abortRef.current?.abort();
-    setText("");
+    setText(sample?.text ?? "");
+    setSampleId(sample?.id ?? null);
     setFieldError(null);
     setView({ kind: "idle" });
-    textareaRef.current?.focus();
+    openText();
   }
 
-  function fillSample(sampleText: string) {
-    setText(sampleText);
-    setFieldError(null);
-    textareaRef.current?.focus();
+  function onTabKeyDown(event: KeyboardEvent) {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const next: Tab = tab === "text" ? "result" : "text";
+    setTab(next);
+    tabRefs.current[next]?.focus();
   }
 
   return (
-    <div className="workspace">
-      <section className="panel input-panel" aria-labelledby="page-title">
-        <div className="stack-s">
-          <h1 id="page-title">Резюме и задачи по тексту встречи</h1>
-          <p className="lede">
-            Вставьте расшифровку или заметки. Получите краткое резюме и список задач. Ответственных и сроки
-            покажем, только если их назвали на встрече.
-          </p>
+    <div className="window">
+      <nav className="rail" aria-label="Встречи">
+        <button type="button" className="rail-new" onClick={() => openMeeting(null)}>
+          <Plus size={16} weight="bold" aria-hidden="true" />
+          Новая встреча
+        </button>
+        <p className="rail-label" id={`${baseId}-samples`}>
+          Примеры
+        </p>
+        <ul className="rail-list" aria-labelledby={`${baseId}-samples`}>
+          {SAMPLES.map((sample) => (
+            <li key={sample.id}>
+              <button
+                type="button"
+                className="rail-item"
+                aria-current={sample.id === sampleId ? "true" : undefined}
+                onClick={() => openMeeting(sample)}
+              >
+                <span className="rail-title">{sample.title}</span>
+                <span className="rail-note">{sample.note}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <section className="doc" ref={docRef} aria-labelledby={`${baseId}-title`}>
+        <div className="doc-head">
+          <div className="doc-title">
+            <h2 id={`${baseId}-title`}>{title}</h2>
+            {result ? <CopyButton result={result} /> : null}
+          </div>
+
+          <ul className="chips" aria-label="О встрече">
+            <li className={`chip${overLimit ? " chip-over" : ""}`}>
+              <TextAa size={16} aria-hidden="true" />
+              {text.length.toLocaleString("ru-RU")} из {MAX_TRANSCRIPT_CHARS.toLocaleString("ru-RU")} символов
+            </li>
+            {result ? (
+              <li className="chip">
+                <ListChecks size={16} aria-hidden="true" />
+                {result.tasks.length ? pluralTasks(result.tasks.length) : "Без задач"}
+              </li>
+            ) : null}
+            {people.length ? (
+              <li className="chip">
+                <User size={16} aria-hidden="true" />
+                {people.length} {plural(people.length, "ответственный", "ответственных", "ответственных")}
+              </li>
+            ) : null}
+          </ul>
+
+          <div className="tabs" role="tablist" aria-label="Что показать" data-active={tab} onKeyDown={onTabKeyDown}>
+            {TABS.map(({ id, label }) => (
+              <button
+                key={id}
+                ref={(element) => {
+                  tabRefs.current[id] = element;
+                }}
+                type="button"
+                role="tab"
+                id={tabId(id)}
+                className="tab"
+                aria-selected={tab === id}
+                aria-controls={panelId(id)}
+                tabIndex={tab === id ? 0 : -1}
+                onClick={() => setTab(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <form
-          className="form"
+          className="editor"
+          id={panelId("text")}
+          role="tabpanel"
+          aria-labelledby={tabId("text")}
+          hidden={tab !== "text"}
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            void submit();
+            if (!loading) void submit();
           }}
         >
-          <div className="field">
-            <div className="field-head">
-              <label htmlFor={fieldId}>Текст встречи</label>
-              <div className="samples" role="group" aria-label="Подставить пример">
-                <span className="samples-label">Пример:</span>
-                {SAMPLES.map((sample) => (
-                  <button
-                    key={sample.id}
-                    type="button"
-                    className="chip-button"
-                    onClick={() => fillSample(sample.text)}
-                    disabled={loading}
-                  >
-                    {sample.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+          <label className="visually-hidden" htmlFor={fieldId}>
+            Текст встречи
+          </label>
+          <textarea
+            ref={textareaRef}
+            id={fieldId}
+            value={text}
+            onChange={(event) => {
+              setText(event.target.value);
+              if (fieldError) setFieldError(null);
+            }}
+            onKeyDown={(event) => {
+              if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+                event.preventDefault();
+                if (!loading) void submit();
+              }
+            }}
+            placeholder="Вставьте сюда текст встречи. Например: Договорились выпустить первую версию в пятницу. Аня подготовит макет, Борис проверит форму."
+            aria-invalid={fieldError ? true : undefined}
+            aria-describedby={fieldError ? `${errorId} ${hintId}` : hintId}
+            spellCheck={false}
+            rows={8}
+          />
 
-            <textarea
-              ref={textareaRef}
-              id={fieldId}
-              value={text}
-              onChange={(event) => {
-                setText(event.target.value);
-                if (fieldError) setFieldError(null);
-              }}
-              onKeyDown={(event) => {
-                if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
-                  event.preventDefault();
-                  if (!loading) void submit();
-                }
-              }}
-              placeholder="Например: Договорились выпустить первую версию в пятницу. Аня подготовит макет, Борис проверит форму."
-              aria-invalid={fieldError ? true : undefined}
-              aria-describedby={fieldError ? `${errorId} ${hintId}` : hintId}
-              spellCheck={false}
-              rows={9}
-            />
+          {fieldError ? (
+            <p id={errorId} className="field-error" role="alert">
+              <WarningCircle size={20} weight="fill" aria-hidden="true" />
+              <span>{fieldError}</span>
+            </p>
+          ) : null}
 
-            <div className="field-foot">
-              <div className="field-messages">
-                {fieldError ? (
-                  <p id={errorId} className="field-error" role="alert">
-                    <WarningCircle size={18} weight="regular" aria-hidden="true" />
-                    <span>{fieldError}</span>
-                  </p>
-                ) : null}
-                <p id={hintId} className="hint">
-                  Отправить с клавиатуры: <span className="nowrap"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
-                </p>
-              </div>
-              <p className={`counter${overLimit ? " counter-over" : ""}`} aria-label="Длина текста">
-                {text.length.toLocaleString("ru-RU")} / {MAX_TRANSCRIPT_CHARS.toLocaleString("ru-RU")}
-              </p>
-            </div>
-          </div>
-
-          <div className="actions">
-            {loading ? (
-              <button type="button" className="button button-primary" onClick={cancel}>
-                Отменить
-              </button>
-            ) : (
-              <button type="submit" className="button button-primary">
-                Сделать резюме
-                <ArrowRight size={18} weight="bold" aria-hidden="true" />
-              </button>
-            )}
-            <button type="button" className="button button-ghost" onClick={clearAll} disabled={!text && view.kind === "idle"}>
-              <Eraser size={18} weight="regular" aria-hidden="true" />
-              Очистить
+          <div className="bar">
+            <p id={hintId} className="bar-hint">
+              Ctrl + Enter тоже отправит текст
+            </p>
+            <button type="submit" className="pill pill-accent" disabled={loading}>
+              Сделать резюме
+              <ArrowUp size={18} weight="bold" aria-hidden="true" />
             </button>
           </div>
         </form>
+
+        <ResultPanel
+          ref={resultRef}
+          id={panelId("result")}
+          labelledBy={tabId("result")}
+          hidden={tab !== "result"}
+          view={view}
+          onRetry={() => void submit()}
+          onCancel={cancel}
+          onOpenText={openText}
+        />
       </section>
 
-      <ResultPanel ref={resultRef} view={view} onRetry={() => void submit()} />
+      <SideCard result={result} people={people} />
     </div>
   );
 }
