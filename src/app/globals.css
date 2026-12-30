@@ -3,19 +3,26 @@
  *
  * Образец: интерфейсы сервисов заметок со встреч, прежде всего Circleback. Оттуда взяты небесный фон,
  * окно с документом, список встреч слева, переключатель разделов и кнопки-капсулы.
+ * Своя идея: лента встречи. Вся встреча это одна волна, и на ней отмечено, где прозвучали
+ * задача, решение и открытый вопрос. Лента без звука это натянутая струна.
  *
  * Правила, которые здесь соблюдаются:
- * - Расстояние между блоками страницы одно: --gap. Им же задан отступ от края окна до текста документа.
+ * - Расстояние между блоками страницы и документа одно: --gap. Им же задан отступ от края окна
+ *   до текста документа и поля внутри цветной плашки.
  * - Мелкие расстояния внутри блока: --gap-m, --gap-s, --gap-xs.
  * - Радиусы: капсула у кнопок, меток и переключателя, 20px у окна, 14px у карточек и строк.
  * - Один акцент (оранжевый). Красный только для ошибок.
  * - Светлая и тёмная тема берутся из настроек системы.
+ * - Слои: 1 отметки и подсказки ленты, 2 лента у верхнего края экрана, 1 строка отправки у нижнего, 5 открытые списки, 10 экран приёма файла.
+ *
+ * Стили итогов, вопроса, истории и выгрузки лежат в results.css.
  */
 
 :root {
   color-scheme: light dark;
 
   --sky: #d8eaf6;
+  --sky-soft: #e6f1f9;
   --bg: #fdfefe;
   --window: #ffffff;
   --rail: #f7f9fa;
@@ -36,6 +43,20 @@
   --on-avatar: #1f4a66;
   --danger: #b3261e;
   --danger-soft: #fdeceb;
+
+  /* Виды пунктов итогов: ими помечены места на ленте встречи и цитаты в итогах */
+  --kind-task: #b93a0b;
+  --kind-task-soft: #fdeee7;
+  --kind-decision: #1b6289;
+  --kind-decision-soft: #e3f0f8;
+  --kind-question: #8c2f6b;
+  --kind-question-soft: #f9eaf3;
+
+  /* Лента: струна, столбики и столбики под указателем (--ink) */
+  --tape-rest: #bfd3e0;
+  --tape-bar: #6f93aa;
+  --mark: #ffe0cf;
+
   --shadow-window: 0 0 0 1px rgb(38 66 87 / 0.07), 0 2px 6px rgb(38 66 87 / 0.04), 0 28px 56px -24px rgb(38 66 87 / 0.22);
   --shadow-raised: 0 0 0 1px rgb(38 66 87 / 0.09), 0 2px 6px rgb(38 66 87 / 0.08);
 
@@ -43,6 +64,10 @@
   --gap-m: 20px;
   --gap-s: 12px;
   --gap-xs: 8px;
+
+  /* Высота волны и всей ленты вместе со строкой под ней */
+  --tape-wave: 112px;
+  --tape-foot: 44px;
 
   --r-window: 20px;
   --r-card: 14px;
@@ -55,12 +80,29 @@
 @media (min-width: 760px) {
   :root {
     --gap: 40px;
+    --tape-wave: 124px;
+  }
+}
+
+/* Невысокий экран ноутбука: воздуха меньше, зато кнопка отправки видна без прокрутки */
+@media (min-width: 760px) and (max-height: 820px) {
+  :root {
+    --gap: 28px;
+    --tape-wave: 108px;
+  }
+}
+
+@media (min-width: 760px) and (max-height: 760px) {
+  :root {
+    --gap: 24px;
+    --tape-wave: 92px;
   }
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --sky: #12222e;
+    --sky-soft: #1b2a35;
     --bg: #101214;
     --window: #181b1e;
     --rail: #14171a;
@@ -78,6 +120,18 @@
     --on-avatar: #b9dbf0;
     --danger: #ff9d94;
     --danger-soft: #3a1f1d;
+
+    --kind-task: #ff9d74;
+    --kind-task-soft: #3a251b;
+    --kind-decision: #8fcaf0;
+    --kind-decision-soft: #1b3240;
+    --kind-question: #f1a5d3;
+    --kind-question-soft: #3a2233;
+
+    --tape-rest: #34495a;
+    --tape-bar: #5d7f95;
+    --mark: #6b3a22;
+
     --shadow-window: 0 0 0 1px rgb(255 255 255 / 0.07), 0 28px 56px -24px rgb(0 0 0 / 0.6);
     --shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.09), 0 2px 6px rgb(0 0 0 / 0.3);
   }
@@ -109,6 +163,7 @@ h1,
 h2,
 h3,
 p,
+ol,
 ul {
   margin: 0;
 }
@@ -120,6 +175,7 @@ strong {
   color: var(--ink);
 }
 
+ol,
 ul {
   padding: 0;
   list-style: none;
@@ -207,7 +263,7 @@ main {
 }
 
 h1 {
-  font-size: clamp(32px, 4.6vw, 56px);
+  font-size: clamp(32px, 4vw, 52px);
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.04em;
@@ -288,6 +344,7 @@ h1 {
 .window {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  /* clip, а не hidden: иначе лента не сможет держаться у верхнего края экрана */
   overflow: clip;
   background: var(--window);
   border-radius: var(--r-window);
@@ -297,16 +354,6 @@ h1 {
 @media (min-width: 760px) {
   .window {
     grid-template-columns: 216px minmax(0, 1fr);
-    grid-template-rows: 1fr auto;
-    /* Высота пустого окна: при смене состояния оно не сжимается */
-    min-height: 496px;
-  }
-}
-
-@media (min-width: 1100px) {
-  .window {
-    grid-template-columns: 216px minmax(0, 1fr) 272px;
-    grid-template-rows: none;
   }
 }
 
@@ -346,6 +393,12 @@ h1 {
 .rail-new:active,
 .rail-item:active {
   transform: scale(0.98);
+}
+
+.rail-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-s);
 }
 
 .rail-label {
@@ -399,7 +452,6 @@ h1 {
 
 @media (min-width: 760px) {
   .rail {
-    grid-row: 1 / -1;
     padding: var(--gap-m) var(--gap-s);
     border-right: 1px solid var(--line);
     border-bottom: 0;
@@ -433,25 +485,74 @@ h1 {
 .doc {
   display: flex;
   flex-direction: column;
-  gap: var(--gap-m);
+  gap: var(--gap);
   min-width: 0;
   padding: var(--gap);
 }
 
 .doc-head {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-s) var(--gap-m);
+  min-height: 44px;
+}
+
+.doc-head h2 {
+  flex: 1 1 240px;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+/* Фокус сюда переводит сама страница, нажать заголовок нельзя: рамка тут только сбивает */
+.doc-head h2:focus-visible {
+  outline: none;
+}
+
+.doc-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
   gap: var(--gap-s);
 }
 
-.doc-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--gap-s);
-  width: 100%;
-  min-height: 44px;
+@media (max-width: 519px) {
+  .doc-tools {
+    width: 100%;
+  }
+
+  .doc-tools .tabs {
+    flex: 1;
+  }
+
+  .doc-tools .tab {
+    padding: 0 10px;
+  }
+}
+
+/* Текст или итоги слева, карточка справа. На узком экране карточка встаёт под ними */
+.doc-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--gap);
+}
+
+@media (min-width: 1100px) {
+  .doc-body:has(> .side) {
+    grid-template-columns: minmax(0, 1fr) 248px;
+    align-items: start;
+  }
+}
+
+/* Отступы вокруг карточки задаёт сетка документа */
+.doc-body > .side {
+  padding: 0;
 }
 
 h2 {
@@ -497,7 +598,6 @@ h3 {
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  margin-top: var(--gap-xs);
   padding: 3px;
   border-radius: var(--r-pill);
   background: var(--sunken);
@@ -544,6 +644,650 @@ h3 {
   color: var(--ink);
 }
 
+/* ---------- Лента встречи ---------- */
+
+.tape {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-xs);
+  min-width: 0;
+}
+
+.tape-box {
+  position: relative;
+  height: var(--tape-wave);
+}
+
+.tape-box canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tape-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+/* Полоса отметок над волной: ползунок под неё не заходит */
+.tape-slider[data-lane] {
+  top: 40px;
+}
+
+.tape-hover {
+  position: absolute;
+  bottom: 4px;
+  left: calc(var(--at, 0) * 100%);
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  background: var(--dark);
+  color: var(--on-dark);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(10px);
+  transition: opacity 0.2s var(--ease);
+}
+
+.tape-hover[data-side="left"] {
+  transform: translateX(calc(-100% - 10px));
+}
+
+.tape-hover:empty {
+  display: none;
+}
+
+@media (hover: hover) {
+  .tape-slider:hover .tape-hover {
+    opacity: 1;
+  }
+}
+
+.tape-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px var(--gap-m);
+  min-height: var(--tape-foot);
+}
+
+.tape-note {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.tape-over {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.player {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-s);
+}
+
+.play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dark);
+  color: var(--on-dark);
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.play:hover:not(:disabled) {
+  background: var(--dark-hover);
+}
+
+.play:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.play:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--gap-s);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--kind);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Отметка: капсула цвета своего вида, линия под ней нарисована на ленте */
+.pins {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 0;
+}
+
+.pin {
+  position: absolute;
+  top: -4px;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+.pin-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  background: var(--raised);
+  box-shadow: var(--shadow-raised);
+  transition: transform 0.25s var(--ease), background-color 0.2s var(--ease);
+}
+
+.pin-face[data-kind="task"] {
+  background: var(--kind-task-soft);
+}
+
+.pin-face[data-kind="decision"] {
+  background: var(--kind-decision-soft);
+}
+
+.pin-face[data-kind="question"] {
+  background: var(--kind-question-soft);
+}
+
+.pin:hover .pin-face {
+  transform: translateY(-2px);
+}
+
+.pin:active .pin-face {
+  transform: scale(0.94);
+}
+
+.pin-count {
+  padding: 0 3px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pin-tip {
+  position: absolute;
+  top: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px var(--gap-s);
+  border-radius: var(--r-card);
+  background: var(--raised);
+  box-shadow: var(--shadow-raised), 0 12px 28px -12px rgb(20 40 55 / 0.35);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.pin-line {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: var(--gap-xs);
+}
+
+.pin-line .kind-icon {
+  margin-top: 1px;
+}
+
+.pin-time,
+.pin-more {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Итоги длинные, а лента к ним нужна всё время: на просторном экране она остаётся у верхнего края */
+@media (min-width: 760px) and (min-height: 680px) {
+  .doc:has([role="tablist"]) .tape {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin-block: calc(var(--gap-s) * -1);
+    padding-block: var(--gap-s);
+    background: var(--window);
+  }
+
+  /* Элемент с фокусом не должен прятаться под лентой */
+  html:has([role="tablist"]) {
+    scroll-padding-top: calc(var(--tape-wave) + var(--tape-foot) + var(--gap));
+  }
+}
+
+/* ---------- Приём записи ---------- */
+
+/* Лента, на которую ещё ничего не положили: плашка той же высоты */
+.intake {
+  overflow: clip;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-m) var(--gap);
+  min-height: calc(var(--tape-wave) + var(--gap-xs) + var(--tape-foot));
+  padding: var(--gap);
+  border-radius: var(--r-card);
+  background: var(--sky-soft);
+}
+
+.intake-text {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.intake-text p {
+  max-width: 52ch;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.intake-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-xs);
+}
+
+.intake .pill-plain {
+  background: var(--raised);
+}
+
+.intake .pill-plain:hover {
+  background: var(--window);
+}
+
+@media (max-width: 759px) {
+  .intake-actions {
+    width: 100%;
+  }
+
+  .intake-actions .pill {
+    flex: 1;
+  }
+}
+
+.drop-string path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* На телефоне место нужнее полю для текста: заголовок остаётся только для чтения с экрана, кнопки в одну строку */
+@media (max-width: 519px) {
+  .intake {
+    gap: var(--gap-s);
+  }
+
+  .intake h3 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .intake-actions .pill {
+    padding: 0 12px;
+  }
+
+  .intake-actions .pill svg {
+    display: none;
+  }
+
+  /* «Новая встреча» уже написано на кнопке выше: второй раз строку не занимаем */
+  .doc[data-blank] .doc-head {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
+.drop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+  padding-block: var(--gap);
+  background: var(--sky);
+  text-align: center;
+}
+
+/* Вся страница принимает файл: события не должны застревать на надписях */
+.drop * {
+  pointer-events: none;
+}
+
+.drop-title {
+  color: var(--ink);
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.drop-note {
+  max-width: 48ch;
+  padding-inline: var(--gap-m);
+  text-wrap: balance;
+}
+
+.drop-string {
+  flex: none;
+  width: 100%;
+  height: 200px;
+  overflow: visible;
+}
+
+.drop-string path {
+  stroke-width: 3;
+}
+
+/* ---------- Запись с микрофона и распознавание ---------- */
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-m);
+  min-width: 0;
+}
+
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-s) var(--gap-m);
+}
+
+.readout-value {
+  min-width: 2.6ch;
+  color: var(--ink);
+  font-size: 56px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.readout-text {
+  flex: 1 1 180px;
+}
+
+.readout-text p + p {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.reminder,
+.facts li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap-xs);
+}
+
+.reminder svg,
+.facts svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.reminder svg {
+  color: var(--accent-text);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-xs) var(--gap-m);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-xs);
+}
+
+.stage-note {
+  flex: 1 1 200px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.stage-wait {
+  color: var(--muted);
+}
+
+.sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: var(--gap-s);
+}
+
+.source {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: var(--gap-m);
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--sky-soft);
+  text-align: left;
+  line-height: 1.45;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.source svg {
+  margin-bottom: var(--gap-xs);
+  color: var(--accent-text);
+}
+
+.source span {
+  font-size: 15px;
+}
+
+.source:hover:not(:disabled) {
+  background: var(--sky);
+}
+
+.source:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.source:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.failure {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--gap-m);
+  border-radius: var(--r-card);
+  background: var(--danger-soft);
+}
+
+.failure p {
+  max-width: 60ch;
+}
+
+.failure[data-calm] {
+  background: var(--sunken);
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-xs);
+  padding: var(--gap-xs) var(--gap-xs) var(--gap-xs) 16px;
+  border-radius: 28px;
+  background: var(--sunken);
+}
+
+.notice > svg {
+  flex: none;
+  color: var(--accent-text);
+}
+
+.notice p {
+  flex: 1 1 220px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.notice .pill-plain {
+  background: var(--raised);
+}
+
+/* ---------- Текст встречи для чтения ---------- */
+
+.script {
+  position: relative;
+  max-height: max(260px, calc(100dvh - 520px));
+  /* Строка чуть шире текста: подсветка не прижимается к буквам */
+  margin-inline: calc(var(--gap-s) * -1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--r-card);
+}
+
+.script-live {
+  max-height: 260px;
+}
+
+/* Итогов ещё нет: главная кнопка под текстом должна остаться на первом экране */
+@media (min-width: 760px) {
+  .doc:not(:has([role="tablist"])) .script:not(.script-live) {
+    max-height: max(176px, calc(100dvh - 700px));
+  }
+}
+
+.script-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--gap-xs) var(--gap-s);
+  border-radius: var(--r-card);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  transition: background-color 0.3s var(--ease);
+  /* Трёхчасовая встреча это тысячи строк: рисуем только видимые */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 60px;
+}
+
+.script-row:focus-visible {
+  outline-offset: -2px;
+}
+
+.script[data-timed] .script-row {
+  grid-template-columns: 60px minmax(0, 1fr);
+  gap: var(--gap-xs);
+}
+
+.script[data-timed] .script-row > p {
+  grid-column: 2;
+  align-self: center;
+}
+
+.script:not(.script-live) .script-row {
+  cursor: pointer;
+}
+
+.script:not(.script-live) .script-row:hover {
+  background: var(--rail);
+}
+
+.script .script-row[data-active] {
+  background: var(--sky-soft);
+}
+
+.script-time {
+  align-self: start;
+  min-width: 44px;
+  min-height: 44px;
+  margin: calc(var(--gap-xs) * -1) 0 calc(var(--gap-xs) * -1 - 2px) calc(var(--gap-xs) * -1);
+  padding: 0 0 0 var(--gap-xs);
+  border: 0;
+  border-radius: var(--r-card);
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 44px;
+  text-align: left;
+}
+
+button.script-time {
+  color: var(--accent-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.script-time:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+button.script-time:focus-visible {
+  outline-offset: -2px;
+}
+
+mark {
+  padding-block: 2px;
+  border-radius: 4px;
+  background: var(--mark);
+  color: var(--ink);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
 /* ---------- Ввод текста ---------- */
 
 .editor {
@@ -559,7 +1303,7 @@ textarea {
   field-sizing: content;
   width: 100%;
   min-height: 136px;
-  max-height: 50dvh;
+  max-height: 44dvh;
   padding: 0;
   resize: none;
   background: transparent;
@@ -570,8 +1314,14 @@ textarea {
 /* Длинный текст прокручивается внутри поля, чтобы кнопка отправки оставалась на первом экране */
 @media (min-width: 760px) {
   textarea {
-    min-height: 176px;
-    max-height: max(200px, calc(100dvh - 580px));
+    max-height: max(176px, calc(100dvh - 700px));
+  }
+}
+
+@media (min-width: 760px) and (max-height: 760px) {
+  textarea,
+  .doc:not(:has([role="tablist"])) .script:not(.script-live) {
+    max-height: 136px;
   }
 }
 
@@ -586,11 +1336,11 @@ textarea:focus-visible {
 }
 
 .editor:has(textarea:focus-visible) .bar {
-  box-shadow: 0 0 0 2px var(--accent-text);
+  box-shadow: 0 0 0 2px var(--accent-text), var(--bar-halo);
 }
 
 .editor:has(textarea[aria-invalid="true"]) .bar {
-  box-shadow: 0 0 0 2px var(--danger);
+  box-shadow: 0 0 0 2px var(--danger), var(--bar-halo);
 }
 
 .field-error {
@@ -618,7 +1368,9 @@ textarea:focus-visible {
   padding: 6px;
   border-radius: var(--r-pill);
   background: var(--raised);
-  box-shadow: var(--shadow-raised);
+  /* Поле вокруг строки в цвет окна: текст, который проходит под ней, не выглядывает по краям */
+  --bar-halo: 0 0 0 var(--gap-s) var(--window);
+  box-shadow: var(--shadow-raised), var(--bar-halo);
   transition: box-shadow 0.2s var(--ease);
 }
 
@@ -628,346 +1380,88 @@ textarea:focus-visible {
   font-size: 14px;
 }
 
+/* Кнопка отправки видна всегда: если текст ниже края экрана, строка держится у нижнего края */
+@media (min-width: 760px) {
+  .bar {
+    position: sticky;
+    bottom: var(--gap-s);
+    z-index: 1;
+  }
+
+  /* Элемент с фокусом не должен прятаться под строкой отправки */
+  html:has(.bar) {
+    scroll-padding-bottom: calc(56px + var(--gap-s) * 2);
+  }
+}
+
+/* На телефоне строка держится у края, только когда текст уже есть: пустое поле она бы закрыла */
+@media (max-width: 759px) {
+  .editor:has(textarea:not(:placeholder-shown)) .bar {
+    position: sticky;
+    bottom: var(--gap-s);
+    z-index: 1;
+  }
+}
+
 /* Подсказка про Ctrl + Enter не нужна на телефоне, там нет клавиатуры */
 @media (max-width: 759px) {
   .bar-hint {
     display: none;
   }
 
-  .bar .pill {
+  .bar .pill-accent {
     flex: 1;
   }
-}
 
-/* ---------- Итоги ---------- */
-
-.result {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap);
-  outline: none;
-}
-
-.block {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-s);
-}
-
-.summary {
-  max-width: 66ch;
-  line-height: 1.65;
-  white-space: pre-line;
-}
-
-.no-tasks {
-  max-width: 66ch;
-}
-
-/* Строка чуть шире текста: при наведении подсветка не прижимается к буквам */
-.tasks {
-  margin-inline: calc(var(--gap-s) * -1);
-}
-
-.task {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
-  gap: var(--gap-s);
-  align-items: start;
-  padding: 10px var(--gap-s);
-  border-radius: var(--r-card);
-  cursor: pointer;
-  transition: background-color 0.2s var(--ease);
-}
-
-.task:hover {
-  background: var(--rail);
-}
-
-.task-check {
-  appearance: none;
-  display: grid;
-  place-content: center;
-  width: 20px;
-  height: 20px;
-  margin: 2px 0 0;
-  border: 1.5px solid var(--muted);
-  border-radius: 50%;
-  cursor: pointer;
-  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
-}
-
-.task-check::before {
-  content: "";
-  width: 9px;
-  height: 5px;
-  margin-top: -2px;
-  border: solid var(--on-accent);
-  border-width: 0 0 2px 2px;
-  transform: rotate(-45deg) scale(0);
-  transition: transform 0.25s var(--ease);
-}
-
-.task-check:checked {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.task-check:checked::before {
-  transform: rotate(-45deg) scale(1);
-}
-
-.task-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.task-title {
-  color: var(--ink);
-  font-weight: 550;
-}
-
-.task:has(:checked) .task-title {
-  color: var(--muted);
-  text-decoration: line-through;
-}
-
-.task-deadline {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.task-deadline svg {
-  flex: none;
-}
-
-.task-who {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--gap-xs);
-  color: var(--text);
-  font-size: 15px;
-}
-
-@media (max-width: 519px) {
-  .task {
-    grid-template-columns: 20px minmax(0, 1fr);
-    row-gap: 6px;
+  /* Две кнопки в одной строке: стрелка и карандаш уступают место надписям */
+  .bar:has(.pill-plain) {
+    gap: var(--gap-xs);
   }
 
-  .task-who {
-    grid-column: 2;
+  .bar:has(.pill-plain) .pill {
+    padding-inline: 14px;
   }
-}
 
-.avatar {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--avatar);
-  color: var(--on-avatar);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-/* ---------- Пустое состояние и ошибка ---------- */
-
-.message {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--gap-xs);
-}
-
-.message p {
-  max-width: 56ch;
-}
-
-.message > .pill,
-.message-actions {
-  margin-top: var(--gap-xs);
-}
-
-.message-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap-xs);
-}
-
-.message-error {
-  flex: none;
-  padding: var(--gap-m);
-  border-radius: var(--r-card);
-  background: var(--danger-soft);
-}
-
-.message-error > svg {
-  color: var(--danger);
-}
-
-.message-error .pill-plain {
-  background: var(--raised);
-}
-
-/* ---------- Загрузка ---------- */
-
-.status {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-s);
-  padding: 6px 6px 6px 18px;
-  border-radius: var(--r-pill);
-  background: var(--raised);
-  box-shadow: var(--shadow-raised);
-}
-
-.status p {
-  flex: 1;
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.status .pill-plain {
-  background: var(--sunken);
-}
-
-.wave {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 18px;
-}
-
-.wave i {
-  width: 4px;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--accent);
-  transform: scaleY(0.6);
-}
-
-.sk {
-  display: block;
-  height: 14px;
-  border-radius: var(--r-pill);
-  background: var(--sunken);
-}
-
-.sk-title {
-  width: 128px;
-  height: 20px;
-}
-
-.sk-short {
-  width: 62%;
-}
-
-.sk-task {
-  height: 40px;
-  border-radius: var(--r-card);
-}
-
-/* ---------- Карточка справа ---------- */
-
-.side {
-  padding: 0 var(--gap) var(--gap);
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-s);
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  font-size: 15px;
-}
-
-.card h3 {
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.expect,
-.people {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-s);
-}
-
-.expect li {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
-  gap: 10px;
-  line-height: 1.45;
-}
-
-.expect svg {
-  margin-top: 2px;
-  color: var(--accent-text);
-}
-
-.people li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.people-name {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  color: var(--ink);
-}
-
-.people-count {
-  flex: none;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-@media (min-width: 1100px) {
-  .side {
-    padding: var(--gap) var(--gap-m) var(--gap-m) 0;
+  .bar:has(.pill-plain) .pill svg {
+    display: none;
   }
 }
 
 /* ---------- Движение ---------- */
 
+/* Отметки садятся на ленту по очереди: так видно, что их нашли в самой встрече */
 @media (prefers-reduced-motion: no-preference) {
-  .sk {
-    animation: pulse 1.4s ease-in-out infinite alternate;
+  .pin-face {
+    animation: pin-in 0.55s var(--ease) both;
+    animation-delay: calc(250ms + var(--i, 0) * 70ms);
   }
 
-  .wave i {
-    animation: wave 0.9s ease-in-out infinite alternate;
+  .script-live .script-row {
+    animation: row-in 0.45s var(--ease) both;
   }
 
-  .wave i:nth-child(2) {
-    animation-delay: -0.35s;
+  .drop {
+    animation: fade-in 0.2s var(--ease) both;
   }
+}
 
-  .wave i:nth-child(3) {
-    animation-delay: -0.6s;
+@keyframes pin-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.7);
   }
+}
 
-  .reveal {
-    animation: reveal 0.45s var(--ease) both;
-    animation-delay: calc(var(--i, 0) * 50ms);
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 
@@ -976,27 +1470,5 @@ textarea:focus-visible {
   *::before,
   *::after {
     transition: none !important;
-  }
-}
-
-@keyframes pulse {
-  to {
-    opacity: 0.5;
-  }
-}
-
-@keyframes wave {
-  from {
-    transform: scaleY(0.3);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
-
-@keyframes reveal {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
   }
 }

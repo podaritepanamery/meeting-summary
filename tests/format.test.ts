@@ -20,7 +20,7 @@ describe("pluralTasks", () => {
 
 describe("tasksByAssignee", () => {
   it("считает задачи по людям в порядке появления и пропускает задачи без ответственного", () => {
-    const task = (assignee: string | null) => ({ title: "Задача", assignee, deadline: null });
+    const task = (assignee: string | null) => ({ title: "Задача", assignee, deadline: null, quote: null });
     expect(tasksByAssignee([task("Софья"), task(null), task("Игорь"), task("Софья")])).toEqual([
       { name: "Софья", count: 2 },
       { name: "Игорь", count: 1 },
@@ -34,17 +34,31 @@ describe("formatResultAsText", () => {
     const text = formatResultAsText({
       summary: "Договорились выпустить версию.",
       tasks: [
-        { title: "Подготовить макет", assignee: "Аня", deadline: "до вторника" },
-        { title: "Обновить договор", assignee: null, deadline: null },
+        { title: "Подготовить макет", assignee: "Аня", deadline: "до вторника", quote: "Аня сделает макет" },
+        { title: "Обновить договор", assignee: null, deadline: null, quote: null },
       ],
+      decisions: [],
+      questions: [],
     });
     expect(text).toBe(
       "Резюме встречи\nДоговорились выпустить версию.\n\nЗадачи\n- Аня: Подготовить макет (срок: до вторника)\n- Обновить договор",
     );
   });
 
+  it("печатает решения и открытые вопросы", () => {
+    const text = formatResultAsText({
+      summary: "Итог.",
+      tasks: [],
+      decisions: [{ text: "Выпускаем в пятницу", quote: null }],
+      questions: [{ text: "Кто пишет справку", quote: null }],
+    });
+    expect(text).toBe(
+      "Резюме встречи\nИтог.\n\nЗадачи\nНа встрече задачи не обсуждали.\n\nРешения\n- Выпускаем в пятницу\n\nОткрытые вопросы\n- Кто пишет справку",
+    );
+  });
+
   it("без задач прямо об этом пишет", () => {
-    const text = formatResultAsText({ summary: "Подвели итоги.", tasks: [] });
+    const text = formatResultAsText({ summary: "Подвели итоги.", tasks: [], decisions: [], questions: [] });
     expect(text).toContain("На встрече задачи не обсуждали.");
   });
 });
@@ -53,8 +67,20 @@ describe("parseResult", () => {
   it("принимает корректный ответ и приводит отсутствующие поля к null", () => {
     expect(parseResult({ summary: "ок", tasks: [{ title: "Т" }] })).toEqual({
       summary: "ок",
-      tasks: [{ title: "Т", assignee: null, deadline: null }],
+      tasks: [{ title: "Т", assignee: null, deadline: null, quote: null }],
+      decisions: [],
+      questions: [],
     });
+  });
+
+  it("читает цитаты, решения и открытые вопросы", () => {
+    const data = {
+      summary: "ок",
+      tasks: [{ title: "Т", assignee: "А", deadline: "в среду", quote: "ц" }],
+      decisions: [{ text: "Р", quote: "цр" }],
+      questions: [{ text: "В" }],
+    };
+    expect(parseResult(data)).toEqual({ ...data, questions: [{ text: "В", quote: null }] });
   });
 
   it.each([
@@ -65,6 +91,8 @@ describe("parseResult", () => {
     ["summary не строка", { summary: 1, tasks: [] }],
     ["задача не объект", { summary: "ок", tasks: ["x"] }],
     ["у задачи нет названия", { summary: "ок", tasks: [{ assignee: "А" }] }],
+    ["решения не массив", { summary: "ок", tasks: [], decisions: {} }],
+    ["у вопроса нет текста", { summary: "ок", tasks: [], questions: [{ quote: "ц" }] }],
     ["ответственный не строка", { summary: "ок", tasks: [{ title: "Т", assignee: 5 }] }],
   ])("отклоняет: %s", (_name, data) => {
     expect(parseResult(data)).toBeNull();

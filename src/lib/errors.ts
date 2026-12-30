@@ -38,6 +38,14 @@ export const errors = {
       413,
       `Текст слишком длинный. Максимум ${max.toLocaleString("ru-RU")} символов. Сократите его или разделите на части.`,
     ),
+  emptyQuestion: () =>
+    new AppError("empty_question", 400, "Введите вопрос. Поле пустое."),
+  questionTooLong: (max: number) =>
+    new AppError(
+      "question_too_long",
+      413,
+      `Вопрос слишком длинный. Максимум ${max.toLocaleString("ru-RU")} символов. Сократите его.`,
+    ),
   rateLimited: (retryAfter: number) =>
     new AppError(
       "rate_limited",
@@ -80,6 +88,14 @@ export const errors = {
       "refused",
       422,
       "Модель отказалась обрабатывать этот текст. Проверьте его и попробуйте ещё раз.",
+    ),
+  /** Человек отменил запрос или закрыл страницу: ответ уже никто не ждёт. */
+  cancelled: () => new AppError("cancelled", 499, "Запрос отменён."),
+  outputTooLong: () =>
+    new AppError(
+      "output_too_long",
+      422,
+      "Ответ модели не поместился целиком. Разделите текст на части и повторите запрос. Ваш текст сохранён.",
     ),
   badOutput: () =>
     new AppError(

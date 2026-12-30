@@ -1,0 +1,1032 @@
+/*
+ * Стили итогов, вопроса по встрече, истории, выгрузки и карточки справа.
+ * Владелец файла: агент E2. Переменные и общие классы (.pill, .chip, .tabs) живут в globals.css (агент E1).
+ *
+ * Цвет вида (задача, решение, вопрос) приходит из --kind-* и здесь называется --kind и --kind-soft:
+ * пункт, его цитата и отметка на ленте одного цвета.
+ */
+
+.kind-task {
+  --kind: var(--kind-task, var(--accent-text));
+  --kind-soft: var(--kind-task-soft, var(--sunken));
+}
+
+.kind-decision {
+  --kind: var(--kind-decision, var(--accent-text));
+  --kind-soft: var(--kind-decision-soft, var(--sunken));
+}
+
+.kind-question {
+  --kind: var(--kind-question, var(--accent-text));
+  --kind-soft: var(--kind-question-soft, var(--sunken));
+}
+
+.kind-answer {
+  --kind: var(--ink);
+  --kind-soft: var(--sunken);
+}
+
+.kind-icon {
+  flex: none;
+  color: var(--kind);
+}
+
+/* ---------- Итоги ---------- */
+
+.result,
+.result-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  outline: none;
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-s);
+}
+
+.block-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--gap-s);
+}
+
+.block-note {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary {
+  max-width: 62ch;
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+.no-tasks {
+  max-width: 62ch;
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-s);
+}
+
+/* Подсветка пункта шире текста, поэтому сам пункт остаётся на одной линии с заголовком */
+.item,
+.answer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  outline-offset: var(--gap-xs);
+  border-radius: var(--r-card);
+}
+
+.item::before,
+.answer::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--gap-xs) * -1);
+  border-radius: calc(var(--r-card) + var(--gap-xs));
+  background: var(--kind-soft);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s var(--ease);
+}
+
+.item[data-highlight]::before,
+.answer[data-highlight]::before {
+  opacity: 1;
+}
+
+.item > *,
+.answer > * {
+  position: relative;
+}
+
+.task {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  column-gap: var(--gap-s);
+  align-items: start;
+  min-height: 44px;
+  padding-block: 9px 3px;
+  cursor: pointer;
+}
+
+.task-check {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 3px 0 0;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+.task:hover .task-check {
+  border-color: var(--kind);
+  background: var(--kind-soft);
+}
+
+.task-check::before {
+  content: "";
+  width: 9px;
+  height: 5px;
+  margin-top: -2px;
+  border: solid var(--window);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg) scale(0);
+  transition: transform 0.25s var(--ease);
+}
+
+.task .task-check:checked {
+  background: var(--kind);
+  border-color: var(--kind);
+}
+
+.task-check:checked::before {
+  transform: rotate(-45deg) scale(1);
+}
+
+.task-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.task-title {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+}
+
+.task:has(:checked) .task-title {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.task-deadline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.task-deadline svg {
+  flex: none;
+}
+
+.task-who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-xs);
+  color: var(--text);
+  font-size: 15px;
+}
+
+.note-line {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: var(--gap-s);
+  color: var(--ink);
+}
+
+.note-line .kind-icon {
+  margin-top: 2px;
+}
+
+@media (max-width: 519px) {
+  .task {
+    grid-template-columns: 20px minmax(0, 1fr);
+    row-gap: 6px;
+  }
+
+  .task-who {
+    grid-column: 2;
+  }
+}
+
+.avatar {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--avatar);
+  color: var(--on-avatar);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ---------- Цитата: кусочек ленты встречи ---------- */
+
+.quote {
+  position: relative;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  column-gap: 10px;
+  align-items: start;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--rail);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.item > .quote {
+  margin-left: calc(20px + var(--gap-s));
+}
+
+.quote-link {
+  min-height: 44px;
+  padding-bottom: 19px;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.quote-link:hover {
+  background: var(--kind-soft);
+}
+
+.quote-link:active {
+  transform: scale(0.99);
+}
+
+.item[data-highlight] .quote,
+.answer[data-highlight] .quote {
+  background: var(--window);
+}
+
+.quote-icon {
+  margin-top: 3px;
+  color: var(--kind);
+}
+
+.quote-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.quote-time {
+  color: var(--kind);
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Вся встреча слева направо. Отметка стоит там, где прозвучала цитата */
+.quote-tape {
+  position: absolute;
+  inset: auto 20px 9px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--line);
+}
+
+.quote-tape i {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--at) * 100%));
+}
+
+.quote-tape i::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: -6px;
+  width: 12px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--kind);
+}
+
+/* ---------- Спросить о встрече ---------- */
+
+.ask-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-xs);
+}
+
+.ask-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-xs);
+  padding: 6px;
+  border-radius: var(--r-pill);
+  background: var(--raised);
+  box-shadow: var(--shadow-raised);
+  transition: box-shadow 0.2s var(--ease);
+}
+
+.ask-bar:has(.ask-field:focus-visible) {
+  box-shadow: 0 0 0 2px var(--accent-text);
+}
+
+.ask-bar[data-invalid] {
+  box-shadow: 0 0 0 2px var(--danger);
+}
+
+.ask-field {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 0 0 16px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+.ask-field:focus-visible {
+  outline: none;
+}
+
+.ask-field::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.ask-send[aria-disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ask-hint {
+  padding-inline: 22px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.ask-hint[data-error] {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+@media (max-width: 519px) {
+  .ask-send {
+    width: 44px;
+    padding: 0;
+  }
+
+  /* Слово остаётся для чтения с экрана, на телефоне видна стрелка */
+  .ask-send-label,
+  .export-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.asks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-m);
+  margin-top: var(--gap-xs);
+}
+
+.answer-question {
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.answer-text {
+  max-width: 62ch;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.answer-none {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  color: var(--muted);
+}
+
+.answer-none svg {
+  margin-top: 2px;
+}
+
+.answer-state {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-s);
+  min-height: 44px;
+}
+
+.answer-state p {
+  flex: 1;
+  min-width: 0;
+}
+
+.answer-state svg {
+  flex: none;
+}
+
+.answer-error {
+  color: var(--danger);
+}
+
+@media (max-width: 519px) {
+  .answer-error {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .answer-error .pill {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+/* ---------- Пустое состояние и ошибка ---------- */
+
+.message {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-xs);
+}
+
+.message p {
+  max-width: 56ch;
+}
+
+.message > .pill,
+.message-actions {
+  margin-top: var(--gap-xs);
+}
+
+.message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-xs);
+}
+
+.message-error {
+  flex: none;
+  padding: var(--gap);
+  border-radius: var(--r-card);
+  background: var(--danger-soft);
+}
+
+.message-error > svg {
+  color: var(--danger);
+}
+
+.message-error .pill-plain {
+  background: var(--raised);
+}
+
+/* ---------- Загрузка ---------- */
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-s);
+  padding: 6px 6px 6px 18px;
+  border-radius: var(--r-pill);
+  background: var(--raised);
+  box-shadow: var(--shadow-raised);
+}
+
+.status p {
+  flex: 1;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.status .pill-plain {
+  background: var(--sunken);
+}
+
+.wave {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+}
+
+.wave i {
+  width: 4px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: scaleY(0.6);
+}
+
+.sk {
+  display: block;
+  height: 14px;
+  border-radius: var(--r-pill);
+  background: var(--sunken);
+}
+
+.sk-title {
+  width: 128px;
+  height: 20px;
+}
+
+.sk-short {
+  width: 62%;
+}
+
+.sk-task {
+  height: 64px;
+  border-radius: var(--r-card);
+}
+
+/* ---------- Выгрузка ---------- */
+
+.export {
+  position: relative;
+  flex: none;
+}
+
+.export-caret {
+  transition: transform 0.25s var(--ease);
+}
+
+[aria-expanded="true"] > .export-caret {
+  transform: rotate(180deg);
+}
+
+.export-icon {
+  display: none;
+}
+
+/* На телефоне рядом стоит переключатель, для слова места нет: виден значок, слово остаётся для чтения с экрана */
+@media (max-width: 519px) {
+  .export-trigger {
+    width: 44px;
+    padding: 0;
+  }
+
+  .export-icon {
+    display: block;
+  }
+
+  .export-caret {
+    display: none;
+  }
+}
+
+/* Список лежит поверх документа, но внутри окна: у окна обрезаны края */
+.export-list {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + var(--gap-xs));
+  right: 0;
+  width: 316px;
+  max-width: calc(100vw - 32px - var(--gap) * 2);
+  padding: 6px;
+  border-radius: calc(var(--r-card) + 6px);
+  background: var(--window);
+  box-shadow: var(--shadow-raised), 0 20px 40px -16px rgb(38 66 87 / 0.35);
+}
+
+.export-item {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  column-gap: var(--gap-s);
+  width: 100%;
+  min-height: 60px;
+  padding: 9px var(--gap-s);
+  border: 0;
+  border-radius: var(--r-card);
+  background: transparent;
+  text-align: left;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease);
+}
+
+.export-item:hover {
+  background: var(--sunken);
+}
+
+/* Кольцо фокуса внутри: снаружи его закрыл бы соседний пункт */
+.export-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.export-item svg {
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--muted);
+}
+
+.export-title {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.export-note {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.export-item[data-state="done"] :is(svg, .export-note) {
+  color: var(--accent-text);
+}
+
+.export-item[data-state="failed"] :is(svg, .export-note) {
+  color: var(--danger);
+}
+
+/* ---------- История ---------- */
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-xs);
+  min-width: 0;
+}
+
+.history-label {
+  display: none;
+  padding: var(--gap-xs) var(--gap-s) 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.history-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-xs);
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r-card);
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.history-count {
+  color: var(--muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-toggle svg {
+  margin-left: auto;
+  transition: transform 0.25s var(--ease);
+}
+
+.history-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+/* На телефоне список открывается по нажатию, иначе он отодвинул бы документ вниз */
+.history-body {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.history-body[data-expanded] {
+  display: flex;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.history-row {
+  position: relative;
+  min-width: 0;
+}
+
+.history-open {
+  min-height: 64px;
+  padding: 8px 48px 8px var(--gap-s);
+}
+
+/* Название до двух строк, полное видно в подсказке */
+.history-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.history-note {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-trash {
+  position: absolute;
+  top: calc(50% - 22px);
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--r-card);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.2s var(--ease), background-color 0.2s var(--ease);
+}
+
+.history-trash:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.history-clear {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 var(--gap-s);
+  border: 0;
+  border-radius: var(--r-card);
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s var(--ease);
+}
+
+.history-clear:hover {
+  color: var(--danger);
+}
+
+.history-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-xs);
+  padding: var(--gap-s);
+  border-radius: var(--r-card);
+  background: var(--danger-soft);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.history-confirm p {
+  overflow-wrap: anywhere;
+}
+
+.history-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.history-confirm-actions button {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r-pill);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.history-remove {
+  background: var(--danger);
+  color: var(--danger-soft);
+}
+
+.history-keep {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.history-notice {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: var(--gap-xs);
+  padding: var(--gap-s);
+  border-radius: var(--r-card);
+  background: var(--danger-soft);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.history-notice svg {
+  margin-top: 1px;
+  color: var(--danger);
+}
+
+@media (min-width: 760px) {
+  .history-toggle {
+    display: none;
+  }
+
+  .history-label {
+    display: block;
+  }
+
+  .history-body {
+    display: flex;
+  }
+
+  /*
+   * Около шести встреч, дальше список прокручивается сам: длинная история не растягивает окно.
+   * Тень снизу видна, пока внизу есть ещё встречи: первый слой едет вместе со списком и закрывает её в конце.
+   */
+  .history-list {
+    max-height: 480px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background:
+      linear-gradient(var(--rail), var(--rail)) bottom / 100% 20px no-repeat local,
+      linear-gradient(transparent, var(--line)) bottom / 100% 14px no-repeat scroll;
+  }
+
+  .history-open:focus-visible,
+  .history-trash:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+/* ---------- Карточка справа ---------- */
+
+/* Место карточки в документе задаёт каркас: .doc-body > .side в globals.css */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-s);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  font-size: 15px;
+}
+
+.card h3 {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.expect,
+.people {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-s);
+}
+
+.expect li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  line-height: 1.45;
+}
+
+.expect svg {
+  margin-top: 1px;
+}
+
+.expect-icon {
+  color: var(--muted);
+}
+
+.people li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.people-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.people-nobody {
+  flex: none;
+  color: var(--muted);
+}
+
+.people-count {
+  flex: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ---------- Движение (итоги) ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .sk {
+    animation: pulse 1.4s ease-in-out infinite alternate;
+  }
+
+  .wave i {
+    animation: wave 0.9s ease-in-out infinite alternate;
+  }
+
+  .wave i:nth-child(2) {
+    animation-delay: -0.35s;
+  }
+
+  .wave i:nth-child(3) {
+    animation-delay: -0.6s;
+  }
+
+  /* Итоги встают по очереди сверху вниз, один раз на каждый новый результат */
+  .result-body[data-fresh] .reveal {
+    animation: reveal 0.45s var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 50ms);
+  }
+
+  /* Следом отметка цитаты выезжает от начала встречи на своё место */
+  .result-body[data-fresh] .quote-tape i,
+  .answer .quote-tape i {
+    animation: tape 0.9s var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 50ms + 0.2s);
+  }
+
+  .answer {
+    animation: reveal 0.45s var(--ease) both;
+  }
+
+  .export-list {
+    transform-origin: top right;
+    animation: menu 0.22s var(--ease);
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+
+@keyframes wave {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes tape {
+  from {
+    transform: translateX(0);
+  }
+}
+
+@keyframes menu {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-6px);
+  }
+}

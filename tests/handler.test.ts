@@ -8,9 +8,11 @@ import { MAX_TRANSCRIPT_CHARS, type MeetingResult } from "../src/lib/schema";
 const RESULT: MeetingResult = {
   summary: "Команда договорилась выпустить первую версию в пятницу.",
   tasks: [
-    { title: "Подготовить макет", assignee: "Аня", deadline: null },
-    { title: "Проверить форму", assignee: "Борис", deadline: null },
+    { title: "Подготовить макет", assignee: "Аня", deadline: null, quote: "Аня подготовит макет" },
+    { title: "Проверить форму", assignee: "Борис", deadline: null, quote: null },
   ],
+  decisions: [{ text: "Первую версию выпускают в пятницу", quote: "выпустить первую версию в пятницу" }],
+  questions: [],
 };
 
 function post(body: unknown, headers: Record<string, string> = {}) {
@@ -69,6 +71,10 @@ describe("POST /api/summarize: проверка входа", () => {
     expect(response.status).toBe(413);
     expect((await response.json()).error.code).toBe("text_too_long");
     expect(summarize).not.toHaveBeenCalled();
+  });
+
+  it("предел: 200 000 символов", () => {
+    expect(MAX_TRANSCRIPT_CHARS).toBe(200_000);
   });
 
   it("текст ровно на границе лимита принимается", async () => {

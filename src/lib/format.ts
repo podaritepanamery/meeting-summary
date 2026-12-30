@@ -30,31 +30,56 @@ function taskLine(task: Task): string {
   return `- ${who}${task.title}${when}`;
 }
 
-/** Результат в виде обычного текста: удобно вставить в чат или письмо. */
+/** Результат в виде обычного текста: удобно вставить в чат или письмо. Пустые решения и вопросы не выводятся. */
 export function formatResultAsText(result: MeetingResult): string {
   const tasks = result.tasks.length
     ? result.tasks.map(taskLine).join("\n")
     : "На встрече задачи не обсуждали.";
-  return `Резюме встречи\n${result.summary}\n\nЗадачи\n${tasks}`;
+  const blocks = [`Резюме встречи\n${result.summary}`, `Задачи\n${tasks}`];
+  const notes = (heading: string, items: { text: string }[] = []) => {
+    if (items.length) blocks.push(`${heading}\n${items.map((item) => `- ${item.text}`).join("\n")}`);
+  };
+  notes("Решения", result.decisions);
+  notes("Открытые вопросы", result.questions);
+  return blocks.join("\n\n");
 }
 
 /**
  * Проверка ответа сервера на клиенте. Не тянем сюда zod, чтобы не раздувать бандл.
- * Возвращает null, если ответ не похож на результат.
+ * Возвращает null, если ответ не похож на результат. Решения и открытые вопросы
+ * могут отсутствовать (старые записи истории): тогда это пустые списки.
  */
 export function parseResult(data: unknown): MeetingResult | null {
   if (typeof data !== "object" || data === null) return null;
-  const { summary, tasks } = data as { summary?: unknown; tasks?: unknown };
+  const { summary, tasks, decisions, questions } = data as Record<string, unknown>;
   if (typeof summary !== "string" || !Array.isArray(tasks)) return null;
+  const optional = (value: unknown): string | null => (typeof value === "string" ? value : null);
 
   const parsed: Task[] = [];
   for (const item of tasks) {
     if (typeof item !== "object" || item === null) return null;
-    const { title, assignee, deadline } = item as Record<string, unknown>;
+    const { title, assignee, deadline, quote } = item as Record<string, unknown>;
     if (typeof title !== "string") return null;
     if (assignee != null && typeof assignee !== "string") return null;
     if (deadline != null && typeof deadline !== "string") return null;
-    parsed.push({ title, assignee: (assignee as string | null) ?? null, deadline: (deadline as string | null) ?? null });
+    parsed.push({ title, assignee: optional(assignee), deadline: optional(deadline), quote: optional(quote) });
   }
-  return { summary, tasks: parsed };
+
+  const notes = (list: unknown): { text: string; quote: string | null }[] | null => {
+    if (list == null) return [];
+    if (!Array.isArray(list)) return null;
+    const out: { text: string; quote: string | null }[] = [];
+    for (const item of list) {
+      if (typeof item !== "object" || item === null) return null;
+      const { text, quote } = item as Record<string, unknown>;
+      if (typeof text !== "string") return null;
+      out.push({ text, quote: optional(quote) });
+    }
+    return out;
+  };
+  const parsedDecisions = notes(decisions);
+  const parsedQuestions = notes(questions);
+  if (!parsedDecisions || !parsedQuestions) return null;
+
+  return { summary, tasks: parsed, decisions: parsedDecisions, questions: parsedQuestions };
 }
