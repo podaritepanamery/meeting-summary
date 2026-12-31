@@ -1,4 +1,4 @@
-/** Сбои распознавания: код из контракта и готовый русский текст для пользователя. */
+/** Сбои распознавания: код (MediaErrorCode) и готовый русский текст для пользователя. */
 import { MAX_MEDIA_SECONDS } from "@/lib/limits";
 import type { MediaErrorCode } from "@/lib/types";
 

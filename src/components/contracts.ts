@@ -1,7 +1,6 @@
 /**
- * Контракт версии 2: свойства компонентов на стыке двух агентов интерфейса.
- * E1 (каркас, приём записи, лента, плеер) подключает компоненты E2 (итоги, вопрос, история, выгрузка)
- * только с этими свойствами. Владелец файла: оркестратор, агенты его не правят.
+ * Свойства компонентов, которые подключает MeetingSummarizer: итоги, вопрос, история, выгрузка.
+ * Собраны в одном месте, чтобы было видно, что страница передаёт каждому из них.
  */
 import type { MeetingResult } from "@/lib/schema";
 import type { AskEntry, ExportInput, ItemKind, MeetingMeta, QuoteLocation } from "@/lib/types";
@@ -15,7 +14,7 @@ export type ResultView =
 /** Пункт итогов, на который надо обратить внимание (нажали отметку на ленте). nonce меняется при каждом нажатии. */
 export type ResultFocus = { kind: ItemKind; index: number; nonce: number };
 
-/** ResultPanel (E2): панель «Итоги». Резюме, задачи, решения, открытые вопросы и блок «Спросить». */
+/** ResultPanel: панель «Итоги». Резюме, задачи, решения, открытые вопросы и блок «Спросить». */
 export type ResultPanelProps = {
   id: string;
   labelledBy: string;
@@ -40,7 +39,7 @@ export type ResultPanelProps = {
   onOpenText: () => void;
 };
 
-/** HistoryList (E2): список сохранённых встреч внутри левой колонки. Пустой список ничего не рисует. */
+/** HistoryList: список сохранённых встреч внутри левой колонки. Пустой список ничего не рисует. */
 export type HistoryListProps = {
   items: MeetingMeta[];
   currentId: string | null;
@@ -52,12 +51,12 @@ export type HistoryListProps = {
   notice: string | null;
 };
 
-/** ExportMenu (E2): скачать Markdown, скопировать всё, сообщение участникам. Стоит в шапке документа. */
+/** ExportMenu: скачать Markdown, скопировать всё, сообщение участникам. Стоит в шапке документа. */
 export type ExportMenuProps = {
   input: ExportInput;
 };
 
-/** SideCard (E2): карточка справа. До итогов объясняет, что получится, после показывает ответственных. */
+/** SideCard: карточка справа. До итогов объясняет, что получится, после показывает ответственных. */
 export type SideCardProps = {
   result: MeetingResult | null;
 };

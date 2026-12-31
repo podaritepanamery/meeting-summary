@@ -1,7 +1,5 @@
 /**
- * Контракт версии 2: типы на стыках модулей. Только типы, без кода.
- * Владелец: оркестратор. Агенты этот файл не правят; если чего-то не хватает,
- * заводят свой тип в своём файле и пишут об этом в отчёте.
+ * Общие типы на стыках модулей. Только типы, без кода.
  */
 import type { MeetingResult } from "./schema";
 
@@ -36,7 +34,7 @@ export type QuoteLocation = {
   segmentIndex: number | null;
 };
 
-/* ---------- Распознавание записи (src/lib/media, агент A) ---------- */
+/* ---------- Распознавание записи (src/lib/media) ---------- */
 
 export type AsrDevice = "webgpu" | "wasm";
 
@@ -94,7 +92,7 @@ export type TranscribeHandle = {
   cancel: () => void;
 };
 
-/* ---------- Запись с микрофона (src/lib/recorder, агент B) ---------- */
+/* ---------- Запись с микрофона (src/lib/recorder) ---------- */
 
 /** "mic": только микрофон. "mic+tab": микрофон и звук вкладки (созвон в браузере). */
 export type RecorderSource = "mic" | "mic+tab";
@@ -135,7 +133,7 @@ export type StartRecordingOutcome =
   | { ok: true; recorder: Recorder }
   | { ok: false; code: RecorderErrorCode; message: string };
 
-/* ---------- Файлы с текстом (src/lib/import-text.ts, агент D) ---------- */
+/* ---------- Файлы с текстом (src/lib/import-text.ts) ---------- */
 
 export type TextFormat = "txt" | "md" | "vtt" | "srt";
 
@@ -164,7 +162,7 @@ export type AskEntry = {
   at: number;
 };
 
-/* ---------- История (src/lib/history.ts, агент D) ---------- */
+/* ---------- История (src/lib/history.ts) ---------- */
 
 /** Встреча целиком. В таком виде живёт в состоянии страницы и в истории. */
 export type Meeting = {
@@ -212,7 +210,7 @@ export type HistoryStore = {
   clear: () => Promise<void>;
 };
 
-/* ---------- Выгрузка (src/lib/export.ts, агент D) ---------- */
+/* ---------- Выгрузка (src/lib/export.ts) ---------- */
 
 export type ExportInput = {
   title: string;

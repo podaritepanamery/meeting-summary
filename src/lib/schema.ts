@@ -4,8 +4,7 @@ import { MAX_QUESTION_CHARS, MAX_TRANSCRIPT_CHARS } from "./limits";
 export { MAX_QUESTION_CHARS, MAX_TRANSCRIPT_CHARS };
 
 /*
- * Контракт версии 2: форма ответа модели и нашего API.
- * Имена и типы полей заморожены оркестратором. Описания (describe) правит агент C.
+ * Форма ответа модели и нашего API. Описания (describe) уходят модели вместе со схемой.
  * В браузер отсюда берём только типы (import type), чтобы не тянуть zod в бандл.
  */
 
