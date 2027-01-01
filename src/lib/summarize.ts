@@ -7,11 +7,10 @@ import { createQuoteVerifier } from "./quote";
 import { MeetingResultSchema, type MeetingResult } from "./schema";
 
 /**
- * Приложение работает только на Claude Haiku 5.5: модель закреплена в коде и не меняется
- * переменными окружения. Для извлечения резюме и задач из текста её достаточно,
- * а стоит она в десятки раз дешевле Opus.
+ * Приложение работает только на Claude Opus 5.6: модель закреплена в коде и не меняется
+ * переменными окружения. Под неё подобраны уровень усилий и время ожидания ответа.
  */
-export const DEFAULT_MODEL = "claude-haiku-5-5";
+export const DEFAULT_MODEL = "claude-opus-5-6";
 
 /** Значения, которыми модель иногда «заполняет» пустое поле. Для нас это то же, что null. */
 const EMPTY_MARKERS = new Set([
@@ -135,7 +134,7 @@ export async function callModel<T>(
         system: request.system,
         messages: [{ role: "user", content: request.message }],
         output_config: {
-          effort: "high",
+          effort: "medium",
           format: zodOutputFormat(request.schema),
         },
       },
